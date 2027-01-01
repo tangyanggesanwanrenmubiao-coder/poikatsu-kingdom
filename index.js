@@ -1,6 +1,7 @@
 const { Client, GatewayIntentBits, REST, Routes, SlashCommandBuilder, EmbedBuilder } = require('discord.js');
 const express = require('express');
 const fs = require('fs');
+const https = require('https');
 
 const TOKEN = process.env.DISCORD_TOKEN;
 const CLIENT_ID = process.env.CLIENT_ID || '1588345304586133677';
@@ -29,7 +30,7 @@ const commands = [
   new SlashCommandBuilder().setName('help').setDescription('使い方を表示')
 ].map(c => c.toJSON());
 
-const client = new Client({ intents: [GatewayIntentBits.Guilds] });
+const client = new Client({ intents: [GatewayIntentBits.Guilds], rest: { timeout: 12000, retries: 0 } });
 
 client.once('ready', async () => {
   console.log('DISCORD_LOGIN_SUCCESS: ' + client.user.tag);
@@ -42,7 +43,7 @@ client.once('ready', async () => {
   }
 });
 
-client.on('debug', m => console.log('DISCORD_DEBUG:', m));
+client.on('debug', m => { if (!m.includes('Provided token:')) console.log('DISCORD_DEBUG:', m); });
 client.on('invalidated', () => console.error('DISCORD_SESSION_INVALIDATED'));
 client.on('error', e => console.error('DISCORD_CLIENT_ERROR:', e));
 client.on('warn', m => console.warn('DISCORD_WARN:', m));
@@ -82,15 +83,16 @@ app.get('/', (_, res) => res.status(200).send('Poikatsu Kingdom bot health endpo
 app.listen(PORT, () => console.log('HEALTH_SERVER_READY on port ' + PORT));
 
 console.log('DISCORD_LOGIN_ATTEMPT_START tokenPresent=' + Boolean(TOKEN) + ' clientId=' + CLIENT_ID);
-const loginWatchdog = setTimeout(() => {
-  console.error('DISCORD_LOGIN_TIMEOUT: no ready event within 60 seconds; wsStatus=' + client.ws.status);
-  process.exit(1);
-}, 60000);
-// Start the Discord Gateway login immediately; do not block it on a REST preflight request.
+// Probe the public Discord API independently so network failures are visible in Render logs.
+const probe = https.get('https://discord.com/api/v10/gateway', { timeout: 10000 }, response => {
+  console.log('DISCORD_NETWORK_PROBE_STATUS:', response.statusCode);
+  response.resume();
+});
+probe.on('timeout', () => { console.error('DISCORD_NETWORK_PROBE_TIMEOUT'); probe.destroy(); });
+probe.on('error', e => console.error('DISCORD_NETWORK_PROBE_ERROR:', e.code || e.message));
 client.login(TOKEN).then(() => {
   console.log('DISCORD_LOGIN_REQUEST_ACCEPTED');
 }).catch(e => {
-  clearTimeout(loginWatchdog);
   console.error('DISCORD_LOGIN_FAILED:', e && e.message ? e.message : e);
   process.exit(1);
 });
