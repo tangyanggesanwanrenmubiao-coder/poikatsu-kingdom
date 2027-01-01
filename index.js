@@ -43,7 +43,11 @@ client.once('ready', async () => {
 });
 
 client.on('error', e => console.error('DISCORD_CLIENT_ERROR:', e));
+client.on('warn', m => console.warn('DISCORD_WARN:', m));
 client.on('shardError', e => console.error('DISCORD_SHARD_ERROR:', e));
+client.on('shardReady', id => console.log('DISCORD_SHARD_READY:', id));
+client.on('shardReconnecting', id => console.warn('DISCORD_SHARD_RECONNECTING:', id));
+client.on('shardDisconnect', (event, id) => console.warn('DISCORD_SHARD_DISCONNECT:', id, event && event.code, event && event.reason));
 
 client.on('interactionCreate', async i => {
   if (!i.isChatInputCommand()) return;
@@ -75,6 +79,7 @@ const app = express();
 app.get('/', (_, res) => res.status(200).send('Poikatsu Kingdom bot health endpoint is running.'));
 app.listen(PORT, () => console.log('HEALTH_SERVER_READY on port ' + PORT));
 
+console.log('DISCORD_LOGIN_ATTEMPT_START tokenPresent=' + Boolean(TOKEN) + ' clientId=' + CLIENT_ID);
 client.login(TOKEN).then(() => {
   console.log('DISCORD_LOGIN_REQUEST_ACCEPTED');
 }).catch(e => {
