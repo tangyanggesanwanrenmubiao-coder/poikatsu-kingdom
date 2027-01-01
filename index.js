@@ -80,9 +80,14 @@ app.get('/', (_, res) => res.status(200).send('Poikatsu Kingdom bot health endpo
 app.listen(PORT, () => console.log('HEALTH_SERVER_READY on port ' + PORT));
 
 console.log('DISCORD_LOGIN_ATTEMPT_START tokenPresent=' + Boolean(TOKEN) + ' clientId=' + CLIENT_ID);
+const loginWatchdog = setTimeout(() => {
+  console.error('DISCORD_LOGIN_TIMEOUT: no ready event within 60 seconds; wsStatus=' + client.ws.status);
+  process.exit(1);
+}, 60000);
 client.login(TOKEN).then(() => {
   console.log('DISCORD_LOGIN_REQUEST_ACCEPTED');
 }).catch(e => {
+  clearTimeout(loginWatchdog);
   console.error('DISCORD_LOGIN_FAILED:', e && e.message ? e.message : e);
   process.exit(1);
 });
