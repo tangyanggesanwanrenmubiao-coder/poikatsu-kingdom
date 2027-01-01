@@ -84,26 +84,11 @@ const loginWatchdog = setTimeout(() => {
   console.error('DISCORD_LOGIN_TIMEOUT: no ready event within 60 seconds; wsStatus=' + client.ws.status);
   process.exit(1);
 }, 60000);
-// Diagnose Discord API reachability separately from the Gateway connection.
-(async () => {
-  try {
-    const response = await fetch('https://discord.com/api/v10/gateway/bot', {
-      headers: { Authorization: 'Bot ' + TOKEN },
-      signal: AbortSignal.timeout(15000)
-    });
-    console.log('DISCORD_GATEWAY_API_CHECK: HTTP ' + response.status);
-    if (!response.ok) {
-      const body = await response.text();
-      console.error('DISCORD_GATEWAY_API_REJECTED: HTTP ' + response.status + ' ' + body.slice(0, 300));
-    }
-  } catch (e) {
-    console.error('DISCORD_GATEWAY_API_CHECK_FAILED:', e && e.message ? e.message : e);
-  }
-  client.login(TOKEN).then(() => {
-    console.log('DISCORD_LOGIN_REQUEST_ACCEPTED');
-  }).catch(e => {
-    clearTimeout(loginWatchdog);
-    console.error('DISCORD_LOGIN_FAILED:', e && e.message ? e.message : e);
-    process.exit(1);
-  });
-})();
+// Start the Discord Gateway login immediately; do not block it on a REST preflight request.
+client.login(TOKEN).then(() => {
+  console.log('DISCORD_LOGIN_REQUEST_ACCEPTED');
+}).catch(e => {
+  clearTimeout(loginWatchdog);
+  console.error('DISCORD_LOGIN_FAILED:', e && e.message ? e.message : e);
+  process.exit(1);
+});
