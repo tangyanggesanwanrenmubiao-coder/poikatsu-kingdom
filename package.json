@@ -1,9 +1,9 @@
 {
   "name": "poikatsu-kingdom",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
-  "description": "Discord point activity bot",
-  "main": "index.js",
+  "description": "Discord Poikatsu Kingdom interactions bot",
+  "main": "api/interactions.js",
   "scripts": {
     "start": "node index.js"
   },
@@ -11,7 +11,6 @@
     "node": ">=20"
   },
   "dependencies": {
-    "discord.js": "^14.19.3",
-    "express": "^4.21.2"
+    "tweetnacl": "^1.0.3"
   }
 }
