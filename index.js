@@ -42,6 +42,8 @@ client.once('ready', async () => {
   }
 });
 
+client.on('debug', m => console.log('DISCORD_DEBUG:', m));
+client.on('invalidated', () => console.error('DISCORD_SESSION_INVALIDATED'));
 client.on('error', e => console.error('DISCORD_CLIENT_ERROR:', e));
 client.on('warn', m => console.warn('DISCORD_WARN:', m));
 client.on('shardError', e => console.error('DISCORD_SHARD_ERROR:', e));
